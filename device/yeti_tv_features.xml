@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Declares the Android TV feature that Google Play needs before it offers TV apps.
+     Copy to /oem/etc/permissions/ (see README, step 5a) and reboot. -->
+<permissions>
+    <feature name="android.software.leanback" />
+</permissions>

@@ -1,0 +1,46 @@
+name: Box report
+description: Tell others how Yeti TV OS runs on your box, including Netflix and Play Store results.
+title: "[Box] "
+labels: ["box report"]
+body:
+  - type: input
+    id: box
+    attributes:
+      label: Box model and chip
+      placeholder: "e.g. Mecool KM2, Amlogic S905X2"
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version and build type
+      placeholder: "e.g. Android 11, userdebug"
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works
+      options:
+        - label: Home screen and settings pages
+        - label: Wi-Fi picker
+        - label: Brightness, contrast and colour
+        - label: Resolution and screen size
+        - label: Play Store fix (step 5)
+        - label: YouTube
+        - label: Prime Video
+        - label: Netflix
+        - label: Boot animation
+  - type: dropdown
+    id: certified
+    attributes:
+      label: Play Protect certification (Play Store, Settings, About)
+      options:
+        - Certified
+        - Not certified
+        - Don't know
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything others should know, such as extra steps you needed.

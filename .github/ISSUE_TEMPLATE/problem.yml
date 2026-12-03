@@ -1,0 +1,53 @@
+name: Problem with a step
+description: Something in the conversion guide failed or works differently on your box.
+title: "[Problem] "
+labels: ["help wanted"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying Yeti TV OS. The more of this you fill in, the faster we can help.
+        Please don't paste Wi-Fi passwords, Google account details or your GSF ID.
+  - type: dropdown
+    id: step
+    attributes:
+      label: Which step?
+      options:
+        - "Step 1: Developer options and connecting"
+        - "Step 2: Checking the box"
+        - "Step 3: Installing Yeti TV OS"
+        - "Step 4: Removing the old home screen"
+        - "Step 5: Google Play Store"
+        - "Step 6: Netflix, YouTube or other apps"
+        - "Step 7: Boot animation"
+        - "Going back to stock"
+        - "Using the launcher (after setup)"
+    validations:
+      required: true
+  - type: input
+    id: box
+    attributes:
+      label: Box model and chip
+      placeholder: "e.g. X96 Mini, Amlogic S905W"
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Output of the step 2 commands
+      description: Android version, build type, platform, SELinux, leanback features, vendor library.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command you ran, the full error, and what you expected instead. Screenshots of the TV help.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Yeti TV OS version
+      placeholder: "Shown under Settings, About. e.g. 1.0"

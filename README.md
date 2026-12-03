@@ -1,8 +1,10 @@
 # Yeti TV OS
 
-Yeti TV OS is the home screen and system experience of Yeti TV boxes. It replaces the stock launcher with a
-Google TV style home, adds its own settings pages, a Wi-Fi picker and picture controls, and gives the box a
-branded boot that runs from the power-on logo straight into the home screen.
+**Convert your Android TV box into a Yeti TV OS box:** a clean Google TV style home screen, a working Google Play
+Store, streaming apps such as YouTube and Prime Video, and a branded boot from the power-on logo to the home screen.
+This page walks through the full process, step by step.
+
+Got stuck at any step? **[Open an issue](../../issues/new/choose)** with your box details and we will help.
 
 Created by **Udit Kumar Mahato, Founder, Yeti TV**.
 
@@ -10,27 +12,247 @@ Created by **Udit Kumar Mahato, Founder, Yeti TV**.
 
 ## Contents
 
+- [What you get](#what-you-get)
+- [Will it work on my box?](#will-it-work-on-my-box)
+- [Full conversion process](#full-conversion-process)
+  - [Step 1: Turn on developer options and connect](#step-1-turn-on-developer-options-and-connect)
+  - [Step 2: Check your box](#step-2-check-your-box)
+  - [Step 3: Install Yeti TV OS](#step-3-install-yeti-tv-os)
+  - [Step 4: Make it the only home screen](#step-4-make-it-the-only-home-screen)
+  - [Step 5: Fix the Google Play Store](#step-5-fix-the-google-play-store)
+  - [Step 6: Install Netflix, YouTube and other apps](#step-6-install-netflix-youtube-and-other-apps)
+  - [Step 7 (optional): Branded boot animation](#step-7-optional-branded-boot-animation)
+  - [Going back to stock](#going-back-to-stock)
+- [Troubleshooting](#troubleshooting)
+- [Problems and questions](#problems-and-questions)
 - [Features](#features)
-  - [Home screen](#home-screen)
-  - [Branded boot](#branded-boot)
-  - [Wi-Fi](#wi-fi)
-  - [Network & internet](#network--internet)
-  - [Display](#display)
-  - [Sound](#sound)
-  - [Date & time](#date--time)
-  - [Apps](#apps)
-  - [All apps](#all-apps)
-  - [About](#about)
-  - [Remote control and focus](#remote-control-and-focus)
-  - [Design system and screen scaling](#design-system-and-screen-scaling)
 - [Screenshots](#screenshots)
 - [Supported hardware](#supported-hardware)
-- [Install](#install)
 - [Build from source](#build-from-source)
 - [Permissions](#permissions)
 - [Boot animation](#boot-animation)
 - [Project layout](#project-layout)
 - [Known limitations](#known-limitations)
+
+## What you get
+
+- A Google TV style home screen: your apps as 16:9 cards, missing streaming apps one click away, no clutter.
+- Its own settings pages for Wi-Fi, Network, Display, Sound, Date & time and Apps, all usable with the remote.
+- A built-in Wi-Fi picker with live signal strength and password entry.
+- Brightness, contrast, colour, resolution and screen-size controls on Amlogic boxes.
+- Fixes for the Play Store problems cheap TV boxes usually have: "not compatible", downloads stuck on "Pending".
+- An optional branded boot animation that hands off to the home screen with no black frame.
+
+Everything in steps 1 to 6 can be undone. Nothing in this guide flashes firmware.
+
+## Will it work on my box?
+
+| Part | What your box needs |
+|---|---|
+| Home screen, settings pages, Wi-Fi picker | Any Android TV box on Android 5.0 or later |
+| Brightness, contrast, colour, resolution, screen size | An Amlogic chip with the vendor library `droidlogic.software.core` and SELinux permissive |
+| Play Store fix (step 5) | Root access over adb (`adb root` works on `userdebug` firmware) and a writable `/oem` partition |
+| Boot animation (step 7) | Root access and a writable `/oem` or `/system` partition |
+
+Yeti TV OS is built and tested on an **Amlogic S905W2** box with Android 11. Other Amlogic boxes (S905X, S905X2,
+S905X3, S905W, S905Y) are the most likely to work fully. On other chips the home screen and settings work and the
+Amlogic-only controls hide themselves.
+
+## Full conversion process
+
+You need a Windows, macOS or Linux computer with
+[Android platform tools](https://developer.android.com/tools/releases/platform-tools) (`adb`) installed, and the box
+and computer on the same network (or a USB A-to-A cable).
+
+### Step 1: Turn on developer options and connect
+
+1. On the box: **Settings → Device Preferences → About**, then press OK on **Build** seven times.
+2. **Settings → Device Preferences → Developer options**: turn on **USB debugging**. Many boxes also have a
+   **Network debugging** or **ADB over network** switch; turn it on as well. For a USB cable, some Amlogic boxes
+   also need **OTG mode** switched on in the same menu.
+3. Find the box's IP address under **Settings → Network & Internet**.
+4. On the computer:
+
+   ```bash
+   adb connect 192.168.1.50:5555     # use your box's IP address
+   adb devices                       # the box should be listed as "device"
+   ```
+
+   Accept the **Allow USB debugging?** prompt on the TV the first time.
+
+### Step 2: Check your box
+
+```bash
+adb shell getprop ro.build.version.release      # Android version
+adb shell getprop ro.build.type                 # "userdebug" means adb root works
+adb shell getprop ro.board.platform             # chip family
+adb shell getenforce                            # "Permissive" lets the picture controls work
+adb shell "pm list features | grep leanback"    # needed for TV apps in the Play Store
+adb shell ls /vendor/framework/droidlogic.jar   # Amlogic display library
+```
+
+Keep this output. If something goes wrong later, paste it into your issue.
+
+### Step 3: Install Yeti TV OS
+
+1. Download `YetiTV-OS-1.0.apk` from the [latest release](../../releases/latest).
+2. Install it, grant its permissions and make it the home app:
+
+   ```bash
+   adb install -r YetiTV-OS-1.0.apk
+   adb shell appops set tv.yeti.launcher WRITE_SETTINGS allow
+   adb shell pm grant tv.yeti.launcher android.permission.WRITE_SECURE_SETTINGS
+   adb shell pm grant tv.yeti.launcher android.permission.INTERACT_ACROSS_USERS
+   adb shell pm grant tv.yeti.launcher android.permission.ACCESS_FINE_LOCATION
+   adb shell cmd package set-home-activity tv.yeti.launcher/.MainActivity
+   adb shell cmd package compile -m speed -f tv.yeti.launcher
+   ```
+
+3. Press Home on the remote. You should see the Yeti TV OS home screen.
+
+The last command compiles the app ahead of time so the home screen opens faster after boot. What each permission
+is for is listed under [Permissions](#permissions).
+
+### Step 4: Make it the only home screen
+
+Most boxes ship their own launcher, which can come back after an update or when Home is pressed twice. List the
+home screens installed on the box:
+
+```bash
+adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME
+```
+
+For every entry except `tv.yeti.launcher` and `com.android.tv.settings` (the settings fallback), remove it for the
+current user. This keeps the app on the system partition, so it can be restored at any time:
+
+```bash
+adb shell pm uninstall --user 0 <package.name>
+```
+
+Only remove home screens this way. Don't remove `com.android.settings`, even if you never use it: other system
+screens depend on it.
+
+### Step 5: Fix the Google Play Store
+
+Most TV boxes have one or more of these three problems. Check them in this order.
+
+**5a. TV apps show as "not compatible".** Google Play shows TV apps (YouTube for Android TV, Netflix, Prime Video)
+only to devices that declare the `android.software.leanback` feature. Many boxes declare only
+`android.software.leanback_only`. If the `pm list features` command in step 2 did not print
+`feature:android.software.leanback`, add it (needs root):
+
+Download [`device/yeti_tv_features.xml`](device/yeti_tv_features.xml) from this repository, then:
+
+```bash
+adb root
+adb push yeti_tv_features.xml /data/local/tmp/
+adb shell "mount -o remount,rw /oem && mkdir -p /oem/etc/permissions && cp /data/local/tmp/yeti_tv_features.xml /oem/etc/permissions/ && chmod 644 /oem/etc/permissions/yeti_tv_features.xml && sync && mount -o remount,ro /oem"
+adb shell pm clear com.android.vending
+adb reboot
+```
+
+After the reboot, `adb shell "pm list features | grep leanback"` should list both features.
+
+**5b. "This version of the app isn't compatible".** The Play Store updated itself to the phone version while the
+feature was missing. Roll it back to the built-in version and let it update again as the TV version:
+
+```bash
+adb shell cmd package uninstall-system-updates com.android.vending
+adb shell pm clear com.android.vending
+adb reboot
+```
+
+Then open the Play Store, sign in and give it a few minutes. Google Play services also updates itself in the
+background; old boxes need that update before modern apps install.
+
+**5c. Downloads stuck on "Pending".** The Play Store only downloads on unmetered connections, and phone hotspots and
+some routers mark themselves as metered. Mark your Wi-Fi network as unmetered:
+
+```bash
+adb shell cmd netpolicy set metered-network "Your Wi-Fi name" false
+```
+
+This is saved per network, so repeat it for any new network that has the same problem.
+
+### Step 6: Install Netflix, YouTube and other apps
+
+Once step 5 is done, the **Get more to watch** row on the home screen opens each missing app's Play Store page, and
+**Get apps** opens the Play Store itself. YouTube, Prime Video, VLC, a browser and most other TV apps install
+normally.
+
+**About Netflix.** Netflix is stricter than other apps. It only appears in the Play Store on devices that Google
+lists as **Play Protect certified**, and most generic TV boxes are not. Check yours in the Play Store under
+**Settings → About → Play Protect certification**.
+
+- **Certified:** Netflix installs from the Play Store like any other app.
+- **Not certified:** Registering the device's GSF ID on Google's
+  [uncertified device registration page](https://www.google.com/android/uncertified/) lets you sign in to Google
+  apps, but it does not make the box certified, so Netflix usually stays hidden in the Play Store. On these boxes
+  Netflix can only be installed from an APK, and Netflix may then limit picture quality or refuse to play, depending
+  on the box's DRM (Widevine) level. Only install APKs from sources you trust.
+
+Find the GSF ID for the registration page (needs root and `sqlite3` on the box; otherwise any "Device ID" app from
+the Play Store shows it):
+
+```bash
+adb root
+adb shell
+sqlite3 /data/data/com.google.android.gsf/databases/gservices.db "select value from main where name='android_id'"
+exit
+```
+
+Don't clear the data of `com.google.android.gsf`: it creates a new GSF ID and the registration is lost.
+
+If you got Netflix working in full quality on a specific box, please share the model in an issue so others can
+benefit.
+
+### Step 7 (optional): Branded boot animation
+
+Download `bootanimation.zip` from the [latest release](../../releases/latest) (or build your own, see
+[Boot animation](#boot-animation)) and copy it to the box (needs root):
+
+```bash
+adb root
+adb push bootanimation.zip /data/local/tmp/
+adb shell "mount -o remount,rw /oem && mkdir -p /oem/media && cp /data/local/tmp/bootanimation.zip /oem/media/ && chmod 644 /oem/media/bootanimation.zip && sync && mount -o remount,ro /oem"
+adb reboot
+```
+
+On boxes without an `oem` partition the file goes to `/system/media/bootanimation.zip` instead, if `/system` can be
+remounted read-write. The power-on logo shown before the animation is stored in device-specific partitions and is
+not covered here: writing the wrong partition can permanently brick a box. See the
+[developer guide](docs/DEVELOPER_GUIDE.md) for how it was done on the reference box.
+
+### Going back to stock
+
+```bash
+adb shell pm install-existing <package.name>               # restore each launcher removed in step 4
+adb uninstall tv.yeti.launcher
+adb root
+adb shell "mount -o remount,rw /oem && rm -f /oem/etc/permissions/yeti_tv_features.xml /oem/media/bootanimation.zip && sync && mount -o remount,ro /oem"
+adb reboot
+```
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `adb devices` shows `unauthorized` | Accept the prompt on the TV. If it doesn't appear, turn USB debugging off and on. |
+| `adb root` says "cannot run as root in production builds" | Your firmware is a `user` build. Steps 1 to 4 and 6 still work; steps 5a and 7 need root. |
+| `mount: /oem not found` or "read-only file system" | Your box has no writable `oem` partition. Open an issue with the step 2 output. |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | A copy signed with a different key is installed. Run `adb uninstall tv.yeti.launcher` and install again. |
+| The old launcher comes back | Repeat step 4 for every home screen listed. |
+| Brightness, contrast or resolution are missing | Your box is not Amlogic, or lacks the vendor library. The other features still work. |
+| Wi-Fi list is empty | Grant `ACCESS_FINE_LOCATION` (step 3) and make sure Wi-Fi is on. |
+| Play Store downloads stay on "Pending" | Step 5c, then restart the download. |
+| YouTube or Prime Video "not compatible" | Step 5a, then 5b. |
+| Netflix not in the Play Store | The box is not Play Protect certified. See step 6. |
+
+## Problems and questions
+
+If a step fails or your box behaves differently, **[open an issue](../../issues/new/choose)**. The template asks
+for your box's chip, Android version and the step 2 output, which is usually all that's needed to help. Reports of
+boxes where everything worked are welcome too: they help others pick a box.
 
 ## Features
 
@@ -203,22 +425,6 @@ Yeti TV OS is built and tested on an **Amlogic S905W2** box running an Android 1
 - The picture sliders, resolution and screen size also rely on the base firmware allowing the app to reach the
   Amlogic system service (true when SELinux is permissive, as on the reference box).
 
-## Install
-
-1. Download `YetiTV-OS-1.0.apk` from the [latest release](../../releases/latest).
-2. Install it and make it the home app:
-
-   ```bash
-   adb install -r YetiTV-OS-1.0.apk
-   adb shell cmd package set-home-activity tv.yeti.launcher/.MainActivity
-   ```
-
-3. Grant the permissions listed under [Permissions](#permissions).
-4. Optionally install the boot animation (see [Boot animation](#boot-animation)).
-
-Updates must be signed with the same key as the installed copy, otherwise Android refuses `adb install -r` and the
-old version has to be uninstalled first.
-
 ## Build from source
 
 Requirements: Android SDK with platform 34 and JDK 17 (Android Studio's bundled JDK works).
@@ -285,6 +491,8 @@ On devices without an `oem` partition it goes in `/system/media/bootanimation.zi
 | `app/src/main/res/` | Icons, logos, splash and theme |
 | `branding/` | Logos, power-on logo, boot animation and its generator |
 | `tools/dev.ps1` | Build, install and screenshot script |
+| `device/yeti_tv_features.xml` | Android TV feature declaration for the Play Store fix (step 5a) |
+| `.github/ISSUE_TEMPLATE/` | Forms for problem reports and box reports |
 | `docs/DEVELOPER_GUIDE.md` | Architecture, hardware notes, display internals, boot branding, Play Store fixes, safety |
 | `docs/screenshots/` | Screenshots used in this README |
 
