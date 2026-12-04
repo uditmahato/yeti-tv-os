@@ -4,6 +4,9 @@
 Store, streaming apps such as YouTube and Prime Video, and a branded boot from the power-on logo to the home screen.
 This page walks through the full process, step by step.
 
+New to this? The **[setup guide](docs/SETUP_GUIDE.md)** explains every button press: developer options,
+connecting a computer, and resetting the box.
+
 Got stuck at any step? **[Open an issue](../../issues/new/choose)** with your box details and we will help.
 
 Created by **Udit Kumar Mahato, Founder, Yeti TV**.
@@ -65,6 +68,9 @@ You need a Windows, macOS or Linux computer with
 and computer on the same network (or a USB A-to-A cable).
 
 ### Step 1: Turn on developer options and connect
+
+Short version below. The [setup guide](docs/SETUP_GUIDE.md) has every press in detail, USB cable setup,
+installing adb on Windows, controlling the box from the computer and how to reset it.
 
 1. On the box: **Settings → Device Preferences → About**, then press OK on **Build** seven times.
 2. **Settings → Device Preferences → Developer options**: turn on **USB debugging**. Many boxes also have a
@@ -237,6 +243,7 @@ adb reboot
 
 | Problem | Fix |
 |---|---|
+| Box won't start or is stuck on the logo | Factory reset from recovery mode, see the [setup guide](docs/SETUP_GUIDE.md#factory-reset-when-the-box-wont-start-recovery-mode). |
 | `adb devices` shows `unauthorized` | Accept the prompt on the TV. If it doesn't appear, turn USB debugging off and on. |
 | `adb root` says "cannot run as root in production builds" | Your firmware is a `user` build. Steps 1 to 4 and 6 still work; steps 5a and 7 need root. |
 | `mount: /oem not found` or "read-only file system" | Your box has no writable `oem` partition. Open an issue with the step 2 output. |
@@ -493,6 +500,7 @@ On devices without an `oem` partition it goes in `/system/media/bootanimation.zi
 | `tools/dev.ps1` | Build, install and screenshot script |
 | `device/yeti_tv_features.xml` | Android TV feature declaration for the Play Store fix (step 5a) |
 | `.github/ISSUE_TEMPLATE/` | Forms for problem reports and box reports |
+| `docs/SETUP_GUIDE.md` | Beginner guide: developer options, connecting, controlling the box from a computer, resets |
 | `docs/DEVELOPER_GUIDE.md` | Architecture, hardware notes, display internals, boot branding, Play Store fixes, safety |
 | `docs/screenshots/` | Screenshots used in this README |
 
